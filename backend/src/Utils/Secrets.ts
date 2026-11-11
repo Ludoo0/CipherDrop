@@ -2,17 +2,22 @@ import type { PoolClient } from "pg";
 import type { SecretData } from "@/types/types";
 import { getPersistentSecret, pool } from "@/Utils/Database";
 import redisClient from "@/Utils/Redis";
+import { safeEqual } from "@/Utils/safeEqual";
 
 const consumeCachedSecretScript = `
 local raw = redis.call('GET', KEYS[1])
 if not raw then return 'MISSING' end
 local data = cjson.decode(raw)
-if redis.call('TTL', KEYS[1]) == -1 and data.owner then return 'MISSING' end
-if data.controlmessage ~= ARGV[1] then return 'INVALID' end
+-- JSON null decodes to cjson.null, which is truthy in Lua; treat it as "no owner".
+local owner = data.owner
+if owner == cjson.null then owner = nil end
+if redis.call('TTL', KEYS[1]) == -1 and owner then return 'MISSING' end
+-- Compare digests so the comparison time does not reveal matching prefixes.
+if redis.sha1hex(tostring(data.controlmessage)) ~= redis.sha1hex(ARGV[1]) then return 'INVALID' end
 data.opens = (data.opens or 0) + 1
 if data.opens >= data.burnsAfterXOpens then
   redis.call('DEL', KEYS[1])
-  if data.owner then redis.call('SREM', 'usersecrets:' .. data.owner, data.id) end
+  if owner then redis.call('SREM', 'usersecrets:' .. owner, data.id) end
 else
   local ttl = redis.call('TTL', KEYS[1])
   if ttl > 0 then
@@ -52,7 +57,7 @@ async function accessPersistentSecret(
       await client.query("ROLLBACK");
       return undefined;
     }
-    if (secret.controlmessage !== controlmessage) {
+    if (!safeEqual(secret.controlmessage, controlmessage)) {
       await client.query("ROLLBACK");
       return { status: "invalid" };
     }

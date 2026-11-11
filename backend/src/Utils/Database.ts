@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import type { SecretData } from "@/types/types";
 import { env } from "@/Utils/env";
 import { Logger } from "@/Utils/Logger";
@@ -22,8 +22,40 @@ pool.on("error", (error) => {
   );
 });
 
+export type ColumnInfo = {
+  data_type: string;
+  character_maximum_length: number | null;
+  column_default: string | null;
+};
+
+/** The original schema used a SERIAL id; current versions store UUIDs as VARCHAR(36) without a default. */
+export function needsIdMigration(column: ColumnInfo | undefined) {
+  if (!column) return false;
+  return (
+    column.data_type !== "character varying" ||
+    column.character_maximum_length !== 36 ||
+    column.column_default !== null
+  );
+}
+
+// Arbitrary constant that serialises schema setup across backend instances.
+const schemaLockId = 0x43_44_01;
+
 export async function setup() {
-  await pool.query(`
+  const client = await pool.connect();
+  try {
+    await client.query("SELECT pg_advisory_lock($1)", [schemaLockId]);
+    return await setupSchema(client);
+  } finally {
+    await client
+      .query("SELECT pg_advisory_unlock($1)", [schemaLockId])
+      .catch(() => undefined);
+    client.release();
+  }
+}
+
+async function setupSchema(client: PoolClient) {
+  await client.query(`
         CREATE TABLE IF NOT EXISTS users (
             username VARCHAR(50) PRIMARY KEY,
             email VARCHAR(100) UNIQUE NOT NULL,
@@ -39,17 +71,36 @@ export async function setup() {
         );
     `);
 
-  // Upgrade the original SERIAL id column without discarding existing rows.
-  await pool.query(`
+  const column = await client.query<ColumnInfo>(
+    `SELECT data_type, character_maximum_length, column_default
+       FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND table_name = 'secrets'
+        AND column_name = 'id'`,
+  );
+  const migrated = needsIdMigration(column.rows[0]);
+  if (migrated) {
+    // Upgrade the original SERIAL id column without discarding existing rows.
+    // This rewrites the table, so it only runs when the column is outdated.
+    Logger.log(
+      Logger.logLevels.INFO,
+      Logger.contexts.DB,
+      "Migrating secrets.id to VARCHAR(36)",
+    );
+    await client.query(`
         ALTER TABLE secrets ALTER COLUMN id DROP DEFAULT;
         ALTER TABLE secrets ALTER COLUMN id TYPE VARCHAR(36) USING BTRIM(id::text);
-        CREATE INDEX IF NOT EXISTS secrets_owner_idx ON secrets(owner);
     `);
+  }
+  await client.query(
+    "CREATE INDEX IF NOT EXISTS secrets_owner_idx ON secrets(owner)",
+  );
   Logger.log(
     Logger.logLevels.INFO,
     Logger.contexts.DB,
     "Database schema ready",
   );
+  return { migrated };
 }
 
 function parseSecret(value: unknown): SecretData | undefined {

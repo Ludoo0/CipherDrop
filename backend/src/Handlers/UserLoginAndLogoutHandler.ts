@@ -2,10 +2,21 @@ import type { Request, Response } from "express";
 import { getUserByName } from "@/Utils/Database";
 import { env } from "@/Utils/env";
 
+// Verified against when the user does not exist, so unknown usernames take as
+// long as wrong passwords and cannot be told apart by response time.
+const dummyHash = Bun.password.hash(crypto.randomUUID(), {
+  algorithm: "bcrypt",
+  cost: 12,
+});
+
 export async function userLoginHandler(req: Request, res: Response) {
   const { username, password } = req.body;
   const user = await getUserByName(username);
-  if (!user || !(await Bun.password.verify(password, user.passwordhash))) {
+  const passwordMatches = await Bun.password.verify(
+    password,
+    user?.passwordhash ?? (await dummyHash),
+  );
+  if (!user || !passwordMatches) {
     return res.status(401).json({ error: "Invalid username or password" });
   }
 

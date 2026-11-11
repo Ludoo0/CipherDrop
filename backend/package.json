@@ -18,8 +18,10 @@
     "build": "bun build src/server.ts --target=bun --outdir=dist --minify",
     "typecheck": "bun check",
     "start": "bun run src/server.ts",
-    "lint": "biome check src",
-    "lint:fix": "biome check src --fix"
+    "lint": "biome check src test",
+    "lint:fix": "biome check src test --fix",
+    "test": "bun test",
+    "test:integration": "TEST_INTEGRATION=1 bun test"
   },
   "dependencies": {
     "express": "^5.3.0",

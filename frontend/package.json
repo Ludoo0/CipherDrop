@@ -1,15 +1,16 @@
 {
   "name": "cipherdrop-web",
   "private": true,
-  "version": "2.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "bun check",
-    "lint": "biome check src",
-    "lint:fix": "biome check src --fix"
+    "lint": "biome check src test",
+    "lint:fix": "biome check src test --fix",
+    "test": "bun test"
   },
   "dependencies": {
     "crypto-js": "^4.2.0",

@@ -14,6 +14,20 @@ const schema = z.object({
   DB_NAME: z.string().min(1).default("cipherdropdb"),
   REDIS_URL: z.string().min(1).default("redis://redis:6379"),
   COOKIE_SECURE: z.stringbool().default(false),
+  // Number of reverse proxies in front of the backend (Nginx counts as one),
+  // "true"/"false", or a comma-separated list of trusted proxy addresses.
+  TRUST_PROXY: z.string().min(1).default("1"),
+  // Upload volume (bytes per hour) per anonymous IP address and per account.
+  UPLOAD_QUOTA_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(100 * 1024 * 1024),
+  USER_UPLOAD_QUOTA_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(500 * 1024 * 1024),
 });
 
 export const env = schema.parse(process.env);
