@@ -37,7 +37,9 @@ describe('v2 encryption', () => {
   test('detects tampered ciphertext', async () => {
     const context = await createEncryptionContext(password);
     const envelope = await context.encryptText('secret');
-    const tampered = `${envelope.slice(0, -2)}${envelope.endsWith('A') ? 'B' : 'A'}A`;
+    const start = envelope.lastIndexOf(':') + 1;
+    const flipped = envelope[start] === 'A' ? 'B' : 'A';
+    const tampered = `${envelope.slice(0, start)}${flipped}${envelope.slice(start + 1)}`;
     await expect(decryptText(tampered, password)).rejects.toThrow();
   });
 
