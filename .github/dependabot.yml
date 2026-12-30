@@ -1,0 +1,42 @@
+# Dependabot version updates – https://docs.github.com/code-security/dependabot/dependabot-version-updates
+# (Security updates / alerts are enabled separately in the repository settings.)
+version: 2
+
+updates:
+  # npm packages managed with Bun (separate bun.lock in frontend and backend)
+  - package-ecosystem: "bun"
+    directories: ["/frontend", "/backend"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for all non-breaking updates; major updates get their own PRs
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"
+
+  # Actions used in .github/workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  # Base images in the Dockerfiles (oven/bun, nginx-unprivileged)
+  - package-ecosystem: "docker"
+    directories: ["/frontend", "/backend"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: "docker"
