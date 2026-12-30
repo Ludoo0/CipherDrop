@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4-alpine AS builder
+FROM oven/bun:1.5.0-alpine AS builder
 WORKDIR /app
 
 COPY package.json bun.lock ./
@@ -10,7 +10,7 @@ COPY src ./src
 
 RUN bun run build
 
-FROM oven/bun:1.4.4-alpine AS runtime
+FROM oven/bun:1.5.0-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
