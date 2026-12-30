@@ -1,12 +1,39 @@
 # CipherDrop
 
-CipherDrop creates private, self-expiring messages. Message text and attachments are encrypted in the browser before they are sent to the server. Share the link and password separately.
+**Send a password or a file without leaving it in a chat history.** CipherDrop encrypts messages and attachments in your browser, gives you a link and deletes the message after it has been read.
+
+[![Release](https://img.shields.io/github/v/release/Ludoo0/CipherDrop)](https://github.com/Ludoo0/CipherDrop/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/Ludoo0/CipherDrop)](LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-Docker-2b6b2f)
+
+![Writing a message: text, password, number of opens, expiry and an attached file](docs/screenshots/send.png)
+
+## How it works
+
+1. **Write** a message, attach a file if you like (up to 15 MB) and choose a password.
+2. **Share** the link or QR code. Send the password through a different channel, otherwise anyone who sees that chat has both.
+3. **Read:** the recipient enters the password and the browser decrypts the message. It is deleted after 1, 2, 5 or 10 opens, or when it expires (1, 6 or 24 hours).
+
+With an account, you can also keep messages without an expiry time.
+
+| Share the link | Read the message |
+| --- | --- |
+| ![The finished link with a QR code](docs/screenshots/link.png) | ![The decrypted message with a file to download](docs/screenshots/read.png) |
+
+## Good to know
+
+- **The interface is in German only** for now.
+- **No external security audit** has been done.
+- **What the server sees:** the encrypted text and files, but also file names, file types, sizes, the number of opens and the expiry time. The password never leaves your browser. The server stores a value derived from it to check access.
+- **Pick a strong password.** Someone with access to the server could try to guess weak ones offline.
+- **You have to trust the server you use,** because it delivers the code that encrypts in your browser. That is a good reason to host it yourself.
+- **HTTPS is required** (or `localhost`), because browsers only offer Web Crypto there.
 
 ## Stack
 
 - Backend: Bun, Express, TypeScript, PostgreSQL and Redis
 - Frontend: React, Vite and TypeScript, built with Bun and served by Nginx
-- Encryption: browser Web Crypto (AES-GCM, PBKDF2 and HKDF) for new messages; CryptoJS remains for opening legacy messages
+- Encryption: browser Web Crypto (AES-256-GCM, PBKDF2 with 600,000 iterations and HKDF) for new messages; CryptoJS remains for opening legacy messages
 
 ## Run with Docker Compose
 
