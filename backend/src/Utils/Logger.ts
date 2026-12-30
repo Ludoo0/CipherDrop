@@ -18,7 +18,7 @@ export const Logger = {
   log: (level: string, context: string, message: string) => {
     const timestamp = new Date().toISOString();
     console.log(
-      `[${styleText("grey", timestamp)}] [${level}] [${context}] ${message}`,
+      `[${styleText("gray", timestamp)}] [${level}] [${context}] ${message}`,
     );
   },
 };
